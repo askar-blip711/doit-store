@@ -8,7 +8,6 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import WhatsAppFloat from "@/components/WhatsAppFloat";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/queries";
 import "../globals.css";
@@ -51,8 +50,7 @@ export default async function LocaleLayout({
           />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
-          <WhatsAppFloat number={settings.whatsapp} />
-        </NextIntlClientProvider>
+          </NextIntlClientProvider>
         <WhatsAppButton />
       </body>
     </html>

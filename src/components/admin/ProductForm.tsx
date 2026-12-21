@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+
+import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { saveProductAction } from "@/app/actions";
@@ -33,189 +34,309 @@ export default function ProductForm({
   const t = useTranslations("admin");
   const tc = useTranslations("common");
   const router = useRouter();
-  const [v, setV] = useState(initial);
+  const [v, setV] = useState<ProductFormValues>(initial);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [uploading, setUploading] = useState(false);
+  const [uploadMsg, setUploadMsg] = useState<string | null>(null);
+  const imagesRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const bind = (k: keyof ProductFormValues) => ({
-    value: v[k] as string,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-      setV({ ...v, [k]: e.target.value }),
-  });
+  const update = <K extends keyof ProductFormValues>(k: K, val: ProductFormValues[K]) => {
+    setV((prev) => ({ ...prev, [k]: val }));
+    if (fieldErrors[k as string]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[k as string];
+        return next;
+      });
+    }
+  };
+
+  const validateAll = (all: ProductFormValues): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    const s = (x: string) => String(x ?? "").trim();
+
+    if (!s(all.titleAr)) errs.titleAr = "اسم المنتج بالعربية مطلوب";
+    if (!s(all.titleEn)) errs.titleEn = "اسم المنتج بالإنجليزية مطلوب";
+    if (!s(all.slug)) errs.slug = "حقل Slug مطلوب";
+    else if (!/^[a-z0-9-]+$/.test(s(all.slug)))
+      errs.slug = "Slug: أحرف إنجليزية صغيرة وأرقام وشرطة فقط (a-z, 0-9, -)";
+
+    if (s(all.descriptionAr).length < 3) errs.descriptionAr = "الوصف بالعربية مطلوب";
+    if (s(all.descriptionEn).length < 3) errs.descriptionEn = "الوصف بالإنجليزية مطلوب";
+
+    if (!all.priceUsd || Number(all.priceUsd) <= 0)
+      errs.priceUsd = "أدخل سعراً صحيحاً أكبر من 0";
+
+    if (all.compareAtUsd && Number(all.compareAtUsd) > 0) {
+      if (Number(all.priceUsd) > 0 && Number(all.compareAtUsd) <= Number(all.priceUsd)) {
+        errs.compareAtUsd = "سعر ما قبل الخصم يجب أن يكون أكبر من السعر الحالي";
+      }
+    }
+
+    if (all.stock === "" || Number(all.stock) < 0) errs.stock = "أدخل كمية المخزون";
+    if (!s(all.categoryId)) errs.categoryId = "اختر تصنيف المنتج";
+
+    const imgLines = String(all.images ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (imgLines.length === 0) errs.images = "أضف صورة واحدة على الأقل";
+
+    return errs;
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const errs = validateAll(v);
+    setFieldErrors(errs);
+
+    if (Object.keys(errs).length > 0) {
+      const firstKey = Object.keys(errs)[0];
+      const el = document.getElementsByName(firstKey)[0] as HTMLElement | undefined;
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
     start(async () => {
       const res = await saveProductAction(v);
       if (res.ok) {
         router.push("/admin/products");
         router.refresh();
-      } else setError(res.error === "invalid" ? "Please check the fields (slug: a-z, 0-9, -)." : tc("error"));
+      } else {
+        setError(res.error === "invalid" ? "Please check the fields (slug: a-z, 0-9, -)." : tc("error"));
+      }
     });
   }
-  const validateField = (k: string, val: any, all: any): string => {
-    const s = (x: any) => String(x ?? "").trim();
-    switch (k) {
-      case "titleAr": return s(val) ? "" : "اسم المنتج بالعربية مطلوب";
-      case "titleEn": return s(val) ? "" : "اسم المنتج بالإنجليزية مطلوب";
-      case "slug": {
-        const vSlug = s(val);
-        if (!vSlug) return "حقل Slug مطلوب";
-        return /^[a-z0-9-]+$/.test(vSlug) ? "" : "Slug: أحرف إنجليزية صغيرة وأرقام وشرطة فقط (a-z, 0-9, -)";
+
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploading(true);
+    setUploadMsg(null);
+    try {
+      const fd = new FormData();
+      files.forEach((f) => fd.append("files", f));
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.urls && data.urls.length > 0) {
+        const current = v.images.trim();
+        const next = (current ? current + "\n" : "") + data.urls.join("\n");
+        update("images", next);
+        setUploadMsg("تم رفع الصور بنجاح");
+      } else {
+        setUploadMsg("فشل رفع الصور: " + (data.error || "خطأ"));
       }
-      case "descriptionAr": return s(val).length >= 3 ? "" : "الوصف بالعربية مطلوب (3 أحرف على الأقل)";
-      case "descriptionEn": return s(val).length >= 3 ? "" : "الوصف بالإنجليزية مطلوب (3 أحرف على الأقل)";
-      case "priceUsd": return val !== "" && val !== null && Number(val) > 0 ? "" : "أدخل سعراً صحيحاً أكبر من 0";
-      case "compareAtUsd": {
-        if (val === "" || val === null || val === undefined) return "";
-        const n = Number(val);
-        if (isNaN(n) || n <= 0) return "أدخل رقماً صحيحاً لسعر ما قبل الخصم";
-        if (Number(all.priceUsd) > 0 && n <= Number(all.priceUsd)) return "سعر قبل الخصم يجب أن يكون أكبر من السعر الحالي";
-        return "";
-      }
-      case "stock": return val !== "" && val !== null && Number(val) >= 0 ? "" : "أدخل كمية المخزون (0 أو أكثر)";
-      case "categoryId": return s(val) ? "" : "اختر تصنيف المنتج";
-      case "images": {
-        const lines = String(all.images ?? "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-        return lines.length > 0 ? "" : "أضف صورة واحدة على الأقل (ارفع صورة من جهازك أو الصق رابطاً)";
-      }
-      case "colors": return s(val) ? "" : "أدخل الألوان (مفصولة بفاصلة) أو اكتب: متعدد";
-      case "sizes": return s(val) ? "" : "أدخل المقاسات (مفصولة بفاصلة) أو اكتب: مقاس واحد";
-      default: return "";
+    } catch {
+      setUploadMsg("حدث خطأ أثناء الرفع");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
     }
-  };
-  const validateAll = (all: any): Record<string, string> => {
-    const errs: Record<string, string> = {};
-    ["titleAr","titleEn","slug","descriptionAr","descriptionEn","priceUsd","compareAtUsd","stock","categoryId","images","colors","sizes"].forEach((k) => {
-      const msg = validateField(k, all[k], all);
-      if (msg) errs[k] = msg;
-    });
-    return errs;
-  };
-  const fc = (k: string, base = "input") =>
-    base + (fieldErrors[k] ? " !border-red-500 !ring-2 !ring-red-400 bg-red-50/40 dark:bg-red-950/30" : "");
-  const Err = ({ k }: { k: string }) =>
+  }
+
+  const inputCls = (k: string) =>
+    "input" + (fieldErrors[k] ? " !border-red-500 !ring-2 !ring-red-400" : "");
+
+  const ErrorText = ({ k }: { k: string }) =>
     fieldErrors[k] ? (
-      <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
-        ⚠ {fieldErrors[k]}
-      </p>
+      <p className="mt-1 text-xs font-semibold text-red-600">⚠ {fieldErrors[k]}</p>
     ) : null;
 
-
   return (
-    <form
-    noValidate
-    onSubmitCapture={(e: any) => {
-      const errs = validateAll(v);
-      setFieldErrors(errs);
-      if (Object.keys(errs).length > 0) {
-        e.preventDefault();
-        e.stopPropagation();
-        setError(null);
-        const firstKey = Object.keys(errs)[0];
-        const el = document.querySelector(`[name="${firstKey}"]`) as HTMLElement | null;
-        if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-    }}
-    onChangeCapture={(e: any) => {
-      const k = e.target?.name;
-      if (k && Object.keys(fieldErrors).length > 0) {
-        const nextV = { ...v, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value };
-        const msg = validateField(k, nextV[k], nextV);
-        setFieldErrors((prev) => {
-          const n = { ...prev };
-          if (msg) n[k] = msg; else delete n[k];
-          return n;
-        });
-      }
-    }}
-    onSubmit={submit}
-    className="card space-y-4 p-5"
-  >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div><label className="label">{t("titleAr")}</label><input required className={fc("titleAr")} {...bind("titleAr")} } /><Err k="titleAr" /></div>
-        <div><label className="label">{t("titleEn")}</label><input required  dir="ltr" className={fc("titleEn")} {...bind("titleEn")} } /><Err k="titleEn" /></div>
-        <div className="sm:col-span-2"><label className="label">Slug</label><input required dir="ltr"  placeholder="my-product" className={fc("slug")} {...bind("slug")} } /><Err k="slug" /></div>
-        <div><label className="label">{t("descAr")}</label><textarea rows={3} className="input" {...bind("descriptionAr")} /></div>
-        <div><label className="label">{t("descEn")}</label><textarea rows={3} dir="ltr" className="input" {...bind("descriptionEn")} /></div>
-        <div><label className="label">{t("price")}</label><input required type="number" step="0.01" min="0" className={fc("priceUsd")} {...bind("priceUsd")} } /><Err k="priceUsd" /></div>
-        <div><label className="label">{t("comparePrice")}</label><input type="number" step="0.01" min="0" className={fc("compareAtUsd")} {...bind("compareAtUsd")} } /><Err k="compareAtUsd" /></div>
-        <div><label className="label">{t("stock")}</label><input required type="number" min="0" className={fc("stock")} {...bind("stock")} } /><Err k="stock" /></div>
+    <form onSubmit={submit} noValidate className="card space-y-4 p-5">
+      <div>
+        <label className="label">{t("titleAr")}</label>
+        <input
+          name="titleAr"
+          className={inputCls("titleAr")}
+          value={v.titleAr}
+          onChange={(e) => update("titleAr", e.target.value)}
+        />
+        <ErrorText k="titleAr" />
+      </div>
+
+      <div>
+        <label className="label">{t("titleEn")}</label>
+        <input
+          name="titleEn"
+          dir="ltr"
+          className={inputCls("titleEn")}
+          value={v.titleEn}
+          onChange={(e) => update("titleEn", e.target.value)}
+        />
+        <ErrorText k="titleEn" />
+      </div>
+
+      <div className="sm:col-span-2">
+        <label className="label">Slug</label>
+        <input
+          name="slug"
+          dir="ltr"
+          className={inputCls("slug")}
+          placeholder="my-product"
+          value={v.slug}
+          onChange={(e) => update("slug", e.target.value)}
+        />
+        <ErrorText k="slug" />
+      </div>
+
+      <div>
+        <label className="label">{t("descAr")}</label>
+        <textarea
+          name="descriptionAr"
+          rows={3}
+          className={inputCls("descriptionAr")}
+          value={v.descriptionAr}
+          onChange={(e) => update("descriptionAr", e.target.value)}
+        />
+        <ErrorText k="descriptionAr" />
+      </div>
+
+      <div>
+        <label className="label">{t("descEn")}</label>
+        <textarea
+          name="descriptionEn"
+          dir="ltr"
+          rows={3}
+          className={inputCls("descriptionEn")}
+          value={v.descriptionEn}
+          onChange={(e) => update("descriptionEn", e.target.value)}
+        />
+        <ErrorText k="descriptionEn" />
+      </div>
+
+      <div>
+        <label className="label">{t("price")}</label>
+        <input
+          name="priceUsd"
+          type="number"
+          step="0.01"
+          min="0"
+          className={inputCls("priceUsd")}
+          value={v.priceUsd}
+          onChange={(e) => update("priceUsd", e.target.value)}
+        />
+        <ErrorText k="priceUsd" />
+      </div>
+
+      <div>
+        <label className="label">{t("comparePrice")}</label>
+        <input
+          name="compareAtUsd"
+          type="number"
+          step="0.01"
+          min="0"
+          className={inputCls("compareAtUsd")}
+          value={v.compareAtUsd}
+          onChange={(e) => update("compareAtUsd", e.target.value)}
+        />
+        <ErrorText k="compareAtUsd" />
+      </div>
+
+      <div>
+        <label className="label">{t("stock")}</label>
+        <input
+          name="stock"
+          type="number"
+          min="0"
+          className={inputCls("stock")}
+          value={v.stock}
+          onChange={(e) => update("stock", e.target.value)}
+        />
+        <ErrorText k="stock" />
+      </div>
+
+      <div>
+        <label className="label">Category</label>
+        <select
+          name="categoryId"
+          className={inputCls("categoryId")}
+          value={v.categoryId}
+          onChange={(e) => update("categoryId", e.target.value)}
+        >
+          <option value="">--</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nameAr} / {c.nameEn}
+            </option>
+          ))}
+        </select>
+        <ErrorText k="categoryId" />
+      </div>
+
+      <div className="sm:col-span-2 space-y-2">
+        <label className="label">{t("images")}</label>
         <div>
-          <label className="label">Category</label>
-          <select required className={fc("categoryId")} {...bind("categoryId")} }>
-            <option value="" />
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.nameAr} / {c.nameEn}</option>
-            ))}
-          </select><Err k="categoryId" />
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0a2a5e] px-4 py-2 text-sm font-bold text-white hover:opacity-90">
+            <span>{uploading ? "جاري الرفع..." : "📷 اختر صور من جهازك"}</span>
+            <input type="file" accept="image/*" multiple className="hidden" onChange={handleUpload} />
+          </label>
+          {uploadMsg && <span className="ms-3 text-xs text-slate-600">{uploadMsg}</span>}
         </div>
-        <div className="sm:col-span-2"><label className="label">{t("images")}</label>
-<div data-image-uploader="true" className="mb-3 flex flex-col gap-2">
-  <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg bg-[#0a2a5e] px-4 py-2 text-sm font-bold text-white hover:opacity-90">
-    <span>📷 اختر صور من جهازك (رفع تلقائي)</span>
-    <input
-      type="file"
-      accept="image/*"
-      multiple
-      className="hidden"
-      onChange={async (e: any) => {
-        const files = Array.from(e.target.files || []) as File[];
-        if (!files.length) return;
-        const fd = new FormData();
-        files.forEach((f) => fd.append("files", f));
-        try {
-          const res = await fetch("/api/upload", { method: "POST", body: fd });
-          const data: any = await res.json();
-          if (data.urls && data.urls.length) {
-            const allTa = Array.from(document.querySelectorAll('textarea')) as HTMLTextAreaElement[];
-            const ta = (document.querySelector('[data-image-textarea="true"]') as HTMLTextAreaElement | null) || allTa[allTa.length - 1];
-            if (ta) {
-              const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
-              const next = (ta.value ? ta.value.trim() + "\n" : "") + data.urls.join("\n");
-              setter?.call(ta, next);
-              ta.dispatchEvent(new Event("input", { bubbles: true }));
-              ta.dispatchEvent(new Event("change", { bubbles: true }));
-              setFieldErrors((prev) => { const n = { ...prev }; delete n.images; return n; });
-            }
-            const prev = document.getElementById("upload-preview-box");
-            if (prev) {
-              data.urls.forEach((u: string) => {
-                const img = document.createElement("img");
-                img.src = u;
-                img.className = "h-16 w-16 rounded-lg border object-cover";
-                prev.appendChild(img);
-              });
-            }
-          } else {
-            alert("فشل الرفع: " + (data.error || ""));
-          }
-        } catch {
-          alert("حدث خطأ أثناء رفع الصورة");
-        }
-        e.target.value = "";
-      }}
-    />
-  </label>
-  <div id="upload-preview-box" className="flex flex-wrap gap-2"></div>
-</div>
-
-<textarea rows={4} dir="ltr" className="input" {...bind("images")}  data-image-textarea="true"/></div>
-        <div><label className="label">{t("colors")}</label><input  className={fc("colors")} {...bind("colors")} } /><Err k="colors" /></div>
-        <div><label className="label">{t("sizes")}</label><input  className={fc("sizes")} {...bind("sizes")} } /><Err k="sizes" /></div>
+        <textarea
+          ref={imagesRef}
+          name="images"
+          dir="ltr"
+          rows={4}
+          className={inputCls("images")}
+          value={v.images}
+          onChange={(e) => update("images", e.target.value)}
+        />
+        <ErrorText k="images" />
       </div>
 
-      <div className="flex flex-wrap gap-5 text-sm font-semibold text-navy">
-        <label className="flex items-center gap-2"><input type="checkbox" checked={v.isFeatured} onChange={(e) => setV({ ...v, isFeatured: e.target.checked })} /> {t("featured")}</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={v.isActive} onChange={(e) => setV({ ...v, isActive: e.target.checked })} /> {t("active")}</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={v.freeShipping} onChange={(e) => setV({ ...v, freeShipping: e.target.checked })} /> Free shipping</label>
+      <div>
+        <label className="label">{t("colors")}</label>
+        <input
+          name="colors"
+          className={inputCls("colors")}
+          value={v.colors}
+          onChange={(e) => update("colors", e.target.value)}
+        />
       </div>
+
+      <div>
+        <label className="label">{t("sizes")}</label>
+        <input
+          name="sizes"
+          className={inputCls("sizes")}
+          value={v.sizes}
+          onChange={(e) => update("sizes", e.target.value)}
+        />
+      </div>
+
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={v.isFeatured}
+          onChange={(e) => update("isFeatured", e.target.checked)}
+        />
+        {t("featured")}
+      </label>
+
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={v.isActive}
+          onChange={(e) => update("isActive", e.target.checked)}
+        />
+        {t("active")}
+      </label>
+
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={v.freeShipping}
+          onChange={(e) => update("freeShipping", e.target.checked)}
+        />
+        Free shipping
+      </label>
 
       {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-      <button className="btn-primary" disabled={pending}>{pending ? "…" : t("save")}</button>
+
+      <button disabled={pending} className="btn-primary">
+        {pending ? "..." : tc("save")}
+      </button>
     </form>
   );
 }
