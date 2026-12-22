@@ -2,6 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .container { width: 100%; max-width: 1280px; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .input { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.55rem 0.75rem; font-size: 0.9rem; background: #fff; color: #0f172a; }
+  .input:focus { outline: none; border-color: #0a2a5e; box-shadow: 0 0 0 2px rgba(10,42,94,0.15); }
+  .label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 700; color: #0a2a5e; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem; padding: 0.55rem 1rem; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+  .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem; padding: 0.55rem 1rem; font-weight: 700; font-size: 0.9rem; background: #0a2a5e; color: #fff; }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem; padding: 0.55rem 1rem; font-weight: 700; font-size: 0.9rem; border: 1px solid #cbd5e1; color: #0a2a5e; background: #fff; }
+  .section-title { font-size: 1.35rem; font-weight: 800; color: #0a2a5e; margin-bottom: 1rem; }
+}
+
+::selection { background: #d4af37 !important; color: #0a2a5e !important; }
+html.dark body { background: #0b1220 !important; color: #f1f5f9 !important; }
+html.dark .card { background: #131c31 !important; border-color: #24324d !important; color: #f1f5f9 !important; }
+html.dark .input { background: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+html.dark .label { color: #e2e8f0 !important; }
+html.dark .section-title { color: #f8fafc !important; }
+html.dark .btn-primary { background: #1e3a8a !important; color: #fff !important; }
+html.dark .btn-outline { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+
+
+
+
+
 :root {
   --navy: #0a2a5e;
   --gold: #d4af37;
@@ -66,3 +92,107 @@ html.dark header, html.dark footer { background-color: #0f172a !important; color
 /* DOIT_DARK_MODE_END */
 
 
+
+/* DOIT_DARK_SELECTION_AND_INPUT_FIX */
+::selection {
+  background-color: #d4af37 !important;
+  color: #0a2a5e !important;
+}
+html.dark ::selection {
+  background-color: #d4af37 !important;
+  color: #0a2a5e !important;
+}
+
+html.dark option,
+html.dark select option,
+html.dark optgroup {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus,
+html.dark textarea:-webkit-autofill,
+html.dark select:-webkit-autofill {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  box-shadow: 0 0 0 1000px #0f172a inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+  caret-color: #f8fafc !important;
+}
+
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  background-color: #131c31 !important;
+  color: #ffffff !important;
+  border-color: #d4af37 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94a3b8 !important;
+}
+/* DOIT_DARK_SELECTION_AND_INPUT_FIX_END */
+
+/* DOIT_DARK_FIX */
+::selection {
+  background-color: #d4af37 !important;
+  color: #0a2a5e !important;
+}
+html.dark option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+html.dark input:-webkit-autofill,
+html.dark textarea:-webkit-autofill,
+html.dark select:-webkit-autofill {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  caret-color: #f8fafc !important;
+}
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  background-color: #131c31 !important;
+  color: #ffffff !important;
+  border-color: #d4af37 !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94a3b8 !important;
+}
+/* DOIT_DARK_ALL_LIGHT_BG_FIX */
+html.dark .bg-white,
+html.dark .bg-silver,
+html.dark .bg-gray-50,
+html.dark .bg-gray-100,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100,
+html.dark .bg-navy-50,
+html.dark .bg-navy-100 {
+  background-color: #131c31 !important;
+  color: #f8fafc !important;
+  border-color: #24324d !important;
+}
+
+/* الأزرار والبطاقات والقوائم داخل الهيدر في الوضع الداكن */
+html.dark header .bg-white,
+html.dark header button,
+html.dark header a {
+  color: inherit;
+}
+
+html.dark header .bg-white *,
+html.dark header .bg-silver * {
+  color: #f8fafc !important;
+}
+
+html.dark .text-navy,
+html.dark .text-slate-900,
+html.dark .text-gray-900,
+html.dark .text-black {
+  color: #f8fafc !important;
+}
+/* DOIT_DARK_ALL_LIGHT_BG_FIX_END */

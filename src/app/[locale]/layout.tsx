@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import "../globals.css";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
@@ -10,7 +12,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/queries";
-import "../globals.css";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -52,6 +53,7 @@ export default async function LocaleLayout({
           <Footer />
           </NextIntlClientProvider>
         <WhatsAppButton />
+        <Analytics />
       </body>
     </html>
   );

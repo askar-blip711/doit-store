@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { LayoutDashboard, Package, ShoppingCart, Users } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, Users , KeyRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/auth";
 
@@ -34,6 +34,7 @@ export default async function AdminLayout({
     { href: "/admin/products", label: t("products"), icon: Package },
     { href: "/admin/orders", label: t("orders"), icon: ShoppingCart },
     { href: "/admin/services", label: t("serviceRequests"), icon: Users },
+      { href: "/admin/security", label: (locale === "ar" ? "الأمان وكلمة المرور" : "Security & Password"), icon: KeyRound },
   ];
 
   return (
