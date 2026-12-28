@@ -11,6 +11,7 @@ import Footer from "@/components/Footer";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/queries";
+import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
@@ -54,6 +55,7 @@ export default async function LocaleLayout({
           <WhatsAppFloat number={settings.whatsapp} />
         </NextIntlClientProvider>
         <WhatsAppButton />
+        <Analytics />
       </body>
     </html>
   );
