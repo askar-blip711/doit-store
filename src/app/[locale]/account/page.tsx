@@ -16,7 +16,9 @@ const STATUS_COLOR: Record<string, string> = {
   RETURNED: "bg-slate-200 text-slate-700",
 };
 
-export default async function AccountPage({ params: { locale } }: { params: { locale: string } }) {
+export default async function AccountPage({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const session = await getSession();
   const t = await getTranslations("account");

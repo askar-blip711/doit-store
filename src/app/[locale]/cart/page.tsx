@@ -4,7 +4,9 @@ import CartView from "@/components/CartView";
 
 export const dynamic = "force-dynamic";
 
-export default async function CartPage({ params: { locale } }: { params: { locale: string } }) {
+export default async function CartPage({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("cart");
   const s = await getSettings();

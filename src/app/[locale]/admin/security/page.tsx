@@ -4,10 +4,12 @@ import ChangePasswordForm from "@/components/admin/ChangePasswordForm";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSecurityPage({
-  params: { locale },
+  params: paramsPromise,
 }: {
-  params: { locale: string };
-}) {
+  params: Promise<any>;
+})  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const isAr = locale === "ar";
   return (

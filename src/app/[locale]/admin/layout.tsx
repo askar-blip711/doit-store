@@ -8,11 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({
   children,
-  params: { locale },
+  params: paramsPromise,
 }: {
   children: ReactNode;
-  params: { locale: string };
-}) {
+  params: Promise<any>;
+})  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const admin = await requireAdmin();

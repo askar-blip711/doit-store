@@ -4,7 +4,9 @@ import Price from "@/components/Price";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboard({ params: { locale } }: { params: { locale: string } }) {
+export default async function AdminDashboard({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const [orders, revenue, lowStock, newServices, recent] = await Promise.all([

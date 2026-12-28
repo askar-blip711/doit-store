@@ -8,12 +8,14 @@ import InfiniteProductGrid from "@/components/InfiniteProductGrid";
 export const dynamic = "force-dynamic";
 
 export default async function CatalogPage({
-  params: { locale },
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { locale: string };
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+})  {
+  const { locale } = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   setRequestLocale(locale);
   const t = await getTranslations("catalog");
   const params = parseCatalogParams(searchParams);

@@ -1,0 +1,16 @@
+name = "doit-store"
+main = ".open-next/worker.js"
+compatibility_date = "2026-12-20"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[vars]
+NEXT_PUBLIC_WHATSAPP_NUMBER = "967776381893"
+NEXT_PUBLIC_KURAIMI_ACCOUNT = "3222389468"
+NEXT_PUBLIC_JAIB_ACCOUNT = "776381893"
+NEXT_PUBLIC_JAWALI_ACCOUNT = "776381893"
+NEXT_PUBLIC_FLOOSAK_ACCOUNT = "776381893"
+NEXT_PUBLIC_MCASH_ACCOUNT = "776381893"

@@ -10,7 +10,9 @@ export function generateStaticParams() {
   return SERVICE_SLUGS.map((slug) => ({ slug }));
 }
 
-export default async function ServicePage({ params: { locale, slug } }: { params: { locale: string; slug: string } }) {
+export default async function ServicePage({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale, slug  } = await paramsPromise;
+
   if (!SERVICE_SLUGS.includes(slug as ServiceSlug)) notFound();
   setRequestLocale(locale);
   const s = slug as ServiceSlug;

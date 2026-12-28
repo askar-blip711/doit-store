@@ -10,12 +10,15 @@ export const dynamic = "force-dynamic";
 const STATUSES = ["NEW", "PROCESSING", "SHIPPED", "COMPLETED", "CANCELLED", "RETURNED"] as const;
 
 export default async function AdminOrders({
-  params: { locale },
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { locale: string };
-  searchParams: { status?: string };
-}) {
+  params: Promise<any>;
+  searchParams: Promise<any>;
+})  {
+  const {  locale  } = await paramsPromise;
+  const searchParams = await searchParamsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const ts = await getTranslations("status");

@@ -12,3 +12,11 @@ node_modules
 .env.local
 .vercel
 .env*
+
+.open-next
+.wrangler
+.vercel
+node_modules
+.next
+.env
+.env.local

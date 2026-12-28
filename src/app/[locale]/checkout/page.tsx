@@ -5,7 +5,9 @@ import CheckoutForm from "@/components/CheckoutForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function CheckoutPage({ params: { locale } }: { params: { locale: string } }) {
+export default async function CheckoutPage({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("checkout");
   const [s, session] = await Promise.all([getSettings(), getSession()]);

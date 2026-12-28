@@ -12,7 +12,9 @@ const TYPE_COLOR: Record<string, string> = {
   MARKETING: "bg-purple-100 text-purple-800",
 };
 
-export default async function AdminServices({ params: { locale } }: { params: { locale: string } }) {
+export default async function AdminServices({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const ts = await getTranslations("status");

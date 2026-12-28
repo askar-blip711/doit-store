@@ -7,7 +7,9 @@ import DeleteProductButton from "@/components/admin/DeleteProductButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminProducts({ params: { locale } }: { params: { locale: string } }) {
+export default async function AdminProducts({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const l = await getLocale();

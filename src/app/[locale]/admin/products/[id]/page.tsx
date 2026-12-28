@@ -5,7 +5,9 @@ import ProductForm from "@/components/admin/ProductForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditProduct({ params: { locale, id } }: { params: { locale: string; id: string } }) {
+export default async function EditProduct({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale, id  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const [p, categories] = await Promise.all([

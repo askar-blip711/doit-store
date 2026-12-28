@@ -30,11 +30,13 @@ export function generateStaticParams() {
 
 export default async function LocaleLayout({
   children,
-  params: { locale },
+  params: paramsPromise,
 }: {
   children: ReactNode;
-  params: { locale: string };
-}) {
+  params: Promise<any>;
+})  {
+  const {  locale  } = await paramsPromise;
+
   if (!routing.locales.includes(locale as "ar" | "en")) notFound();
   setRequestLocale(locale);
   const messages = await getMessages();

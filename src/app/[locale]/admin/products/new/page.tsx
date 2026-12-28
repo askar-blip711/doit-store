@@ -4,7 +4,9 @@ import ProductForm from "@/components/admin/ProductForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewProduct({ params: { locale } }: { params: { locale: string } }) {
+export default async function NewProduct({ params: paramsPromise }: { params: Promise<any> })  {
+  const {  locale  } = await paramsPromise;
+
   setRequestLocale(locale);
   const t = await getTranslations("admin");
   const categories = await db.category.findMany({ orderBy: { sortOrder: "asc" } });

@@ -8,9 +8,10 @@ import ProductCard from "@/components/ProductCard";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { locale: string; slug: string } };
+type Props = { params: Promise<{ locale: string; slug: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: Props) : Promise<Metadata> {
+  const params = await paramsPromise;
   const data = await getProduct(params.slug);
   if (!data) return {};
   const p = data.product;
@@ -21,7 +22,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params: { locale, slug } }: Props) {
+export default async function ProductPage({ params: paramsPromise }: Props)  {
+  const params = await paramsPromise;
+  const {  locale, slug  } = await paramsPromise;
+
   setRequestLocale(locale);
   const data = await getProduct(slug);
   if (!data) notFound();
